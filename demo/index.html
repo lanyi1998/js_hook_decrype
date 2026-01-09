@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>demo</title>
+    <script>
+        function encrypt(data) {
+            return btoa(unescape(encodeURIComponent(data)));
+        }
+        window.raw_encrypt = encrypt;
+        encrypt = function (x) {
+            const BASE_URL = 'http://127.0.0.1:9999';
+            async function reportData(plain, cipher) {
+                await fetch(`${BASE_URL}/report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plaintext: plain, ciphertext: cipher })
+                });
+            };
+            plaintext = x;
+            ciphertext = window.raw_encrypt(x);
+            reportData(plaintext, ciphertext);
+            return ciphertext
+        };
+
+
+        function decrypt(data) {
+            return decodeURIComponent(escape(atob(data)));
+        }
+        window.raw_decrypt = decrypt;
+        decrypt = function (x) {
+            const BASE_URL = 'http://127.0.0.1:9999';
+            async function reportData(plain, cipher) {
+                await fetch(`${BASE_URL}/report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plaintext: plain, ciphertext: cipher })
+                });
+            };
+            ciphertext = x;
+            plaintext = window.raw_decrypt(x);
+            reportData(plaintext, ciphertext);
+            return plaintext
+        };
+
+
+        async function send() {
+            const inputData = "test";
+            if (!inputData) {
+                return;
+            }
+            const encryptedData = encrypt(inputData);
+            const formData = new URLSearchParams();
+            formData.append('data', encryptedData);
+            try {
+                const response = await fetch('https://httpbin.org/post', {
+                    method: 'POST',
+                    headers: {
+                        // 必须指定 Content-Type
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: formData // 直接传入 URLSearchParams 对象
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert("resonpse:" + decrypt(JSON.parse(result.data).message));
+                } else {
+                    alert("error: " + response.status);
+                }
+            } catch (error) {
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <button type="button" onclick="send()">send</button>
+</body>
+
+</html>
